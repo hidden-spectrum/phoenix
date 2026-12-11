@@ -1,4 +1,4 @@
-// swift-tools-version:6.0
+// swift-tools-version:6.1
 
 import PackageDescription
 
@@ -11,7 +11,7 @@ let package = Package(
         .library(name: "PhoenixPH", targets: ["PhoenixPH"]),
     ],
     dependencies: [
-        .package(url: "https://github.com/PostHog/posthog-ios", from: "4.5.5"),
+        .package(url: "https://github.com/PostHog/posthog-ios", from: "4.5.5", traits: ["CrashReporting"]),
     ],
     targets: [
         .target(
