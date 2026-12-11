@@ -110,7 +110,7 @@ public final class PostHogAnalyticsProvider: AnalyticsProvider {
     
     public func reloadFeatureFlags() async {
         await withCheckedContinuation { continuation in
-            postHog.reloadFeatureFlags {
+            postHog.reloadFeatureFlags { _ in
                 continuation.resume()
             }
         }
