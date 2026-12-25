@@ -17,7 +17,7 @@ Phoenix abstracts away the complexity of working with different analytics SDKs b
 
 ## Requirements
 
-- iOS 16.0+ / macOS 13.0+ / tvOS 16.0+
+- iOS 18.0+ / macOS 15.0+ / tvOS 18.0+
 - Swift 6.0+
 
 ## Installation
@@ -285,7 +285,7 @@ phoenix.setUserProperties([
 
 ### Global Properties
 
-Properties attached to all subsequent events:
+Global properties apply to subsequent events and to logs sent through the same PostHog provider instance. Registering a key again updates its value. An explicit log attribute overrides the global value for that log only.
 
 ```swift
 // Register global properties

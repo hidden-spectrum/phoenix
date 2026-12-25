@@ -8,6 +8,7 @@
 import OSLog
 import MetricKit
 import StoreKit
+import Synchronization
 
 
 public final class PostHogAnalyticsProvider: AnalyticsProvider {
@@ -16,6 +17,9 @@ public final class PostHogAnalyticsProvider: AnalyticsProvider {
     
     private let config: PostHogConfig
     private let postHog = PostHogSDK.shared
+
+    // PostHog applies registered properties to events but doesn't expose them to captureLog.
+    private let globalLogProperties = Mutex<AnalyticsParameters>([:])
     
     private let log = Logger(subsystem: "io.hspec.phoenix", category: "PostHogAnalyticsProvider")
     private var userId: String? = nil
@@ -76,11 +80,20 @@ public final class PostHogAnalyticsProvider: AnalyticsProvider {
     // MARK: Global Properties
     
     public func registerGlobalProperties(_ properties: AnalyticsParameters) {
-        postHog.register(properties.mappedToPostHogParameters())
+        let mappedProperties = properties.mappedToPostHogParameters()
+        globalLogProperties.withLock { registered in
+            postHog.register(mappedProperties)
+            for (key, value) in properties where mappedProperties[key.rawValue] != nil {
+                registered[key] = value
+            }
+        }
     }
     
     public func unregisterGlobalProperty(_ property: AnalyticsParameter) {
-        postHog.unregister(property.rawValue)
+        globalLogProperties.withLock { registered in
+            postHog.unregister(property.rawValue)
+            registered[property] = nil
+        }
     }
     
     // MARK: Events
@@ -100,7 +113,9 @@ public final class PostHogAnalyticsProvider: AnalyticsProvider {
     // MARK: Error & Crash Logging
     
     public func log(_ level: AnalyticsLogLevel, message: String, on screen: AnalyticsScreen?, additionalParameters: AnalyticsParameters) {
-        let attributes = additionalParameters
+        let globalProperties = globalLogProperties.withLock { $0 }
+        let attributes = globalProperties
+            .combining(with: additionalParameters)
             .combining(with: [.logScreenName: screen?.rawValue])
             .mappedToPostHogParameters()
         postHog.captureLog(message, level: level.postHogLevel, attributes: attributes)
